@@ -8,7 +8,7 @@
   "build": {
     "appId": "pl.kompresor33.elecclient",
     "productName": "Elec-Client",
-    "files": ["main.js", "preload.js", "index.html", "renderer.js"],
+    "files": ["main.js", "preload.js", "index.html", "renderer.js", "background.mp4"],
     "win": { "icon": "icon.ico", "target": "portable" },
     "portable": { "artifactName": "Elec-Client.exe" }
   }
