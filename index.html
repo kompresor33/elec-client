@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<title>Elec-Client</title>
+<style>
+:root { --accent: #8b5cf6; --card: #17151f; --line: #2e2a3d; }
+* { box-sizing: border-box; font-family: "Segoe UI", sans-serif; }
+body { margin: 0; background: #0c0b11; color: #fff; user-select: none; }
+.wrap { max-width: 860px; margin: 0 auto; padding: 18px; display: grid; gap: 12px; }
+button, select, input { border: 1px solid var(--line); border-radius: 12px; padding: 10px 16px; font-size: 14px; color: #fff; background: #221f2e; }
+button, select { cursor: pointer; font-weight: 600; }
+button:hover, select:hover { filter: brightness(1.3); }
+:focus-visible { outline: 2px solid #fff; }
+#hero { position: relative; height: 270px; border-radius: 20px; overflow: hidden; border: 2px solid var(--line); background: #2a1d55 center / cover; }
+#bg { width: 100%; height: 100%; object-fit: cover; }
+.tag { position: absolute; top: 14px; left: 50%; transform: translateX(-50%); background: #0c0b11cc; padding: 6px 22px; border-radius: 12px; text-align: center; font-size: 24px; font-weight: 800; white-space: nowrap; }
+.tag small { display: block; font-size: 12px; font-weight: 400; color: #bdb4dd; }
+#settings { position: absolute; right: 12px; bottom: 12px; }
+#profile { justify-self: center; width: 320px; margin-top: -34px; position: relative; background: var(--card); text-align: center; border: 4px solid #0c0b11; height: 54px; }
+.head { display: flex; justify-content: space-between; align-items: center; font-weight: 700; }
+.card { display: flex; align-items: center; gap: 14px; padding: 16px; background: var(--card); border: 2px solid var(--line); border-radius: 18px; }
+.card.on { border-color: var(--accent); }
+.icon { width: 48px; height: 48px; flex: none; border-radius: 10px; background: linear-gradient(#f4f8ff 32%, #4c9a3f 32% 50%, #79553a 50%); }
+.info { flex: 1; min-width: 0; font-size: 19px; font-weight: 700; }
+.info small { display: block; font-size: 13px; font-weight: 400; color: #9d98ad; }
+.go { background: #22a455; border-color: #5ee08c; padding: 12px 28px; font-size: 16px; }
+.big { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+.big button { padding: 15px; }
+#manage { background: var(--accent); border-color: #c4a8ff; }
+#credit { text-align: center; font-size: 12px; color: #8d85ad; }
+dialog { width: min(620px, 90vw); max-height: 85vh; padding: 22px; color: #fff; background: var(--card); border: 2px solid var(--accent); border-radius: 20px; }
+dialog::backdrop { background: #000b; }
+dialog h2 { margin-top: 0; }
+dialog label { display: flex; justify-content: space-between; align-items: center; margin: 14px 0; }
+.row { display: flex; gap: 10px; justify-content: space-between; align-items: center; margin: 8px 0; }
+#query, #name { flex: 1; }
+.flake { position: fixed; top: -10px; width: 4px; height: 4px; background: #fff; border-radius: 2px; pointer-events: none; animation: fall linear infinite; }
+@keyframes fall { to { transform: translateY(105vh); } }
+/* dopracowanie */
+body { background: radial-gradient(900px 420px at 50% -60px, #2b1d5e, #0c0b11 70%) fixed; }
+#hero { height: 340px; box-shadow: 0 18px 50px #0009; }
+#hero::after { content: ""; position: absolute; inset: 40% 0 0; background: linear-gradient(transparent, #0c0b11cc); pointer-events: none; }
+#skin { position: absolute; z-index: 1; left: 50%; bottom: 36px; height: 205px; transform: translateX(-50%); filter: drop-shadow(0 10px 8px #000a); animation: float 4s ease-in-out infinite; }
+#settings { z-index: 2; }
+.card { transition: border-color .2s, transform .2s; }
+.card:hover { transform: translateY(-2px); border-color: #6d52b8; }
+.card.on { background: linear-gradient(100deg, #2a2043, var(--card) 70%); }
+.go { box-shadow: inset 0 -4px 0 #0004; }
+@keyframes float { 50% { transform: translate(-50%, -7px); } }
+.icon { background: none; }
+.grow { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.drop { border: 2px dashed var(--line); border-radius: 18px; padding: 14px; text-align: center; color: #9d98ad; }
+.mod { text-align: left; color: #fff; background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 10px 14px; }
+.mod small { display: block; color: #9d98ad; }
+.modIcon { width: 56px; height: 56px; border-radius: 12px; }
+#modBox { width: min(800px, 94vw); height: 85vh; }
+#more { width: 100%; }
+button:disabled { opacity: .55; cursor: default; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div id="hero">
+    <video id="bg" src="background.mp4" autoplay loop muted playsinline></video>
+    <div class="tag">ELEC-CLIENT<small id="nameTag">by kompresor33</small></div>
+    <img id="skin" alt="Skin gracza" hidden>
+    <button id="settings">✎ Wygląd</button>
+  </div>
+  <select id="profile" aria-label="Profil"></select>
+  <div class="head"><span>Twoje profile</span><button id="add">+ Nowy profil</button></div>
+  <div id="list" style="display:grid;gap:10px"></div>
+  <div class="big"><button id="manage">Zarządzaj profilem</button><button id="mods">Mody</button></div>
+  <div class="head"><span id="myTitle">Mody w profilu</span><button id="folder">Otwórz folder</button></div>
+  <div class="drop">Przeciągnij tutaj pliki .jar<div id="myMods"></div></div>
+  <div id="credit">Nieoficjalny launcher, niezwiązany z Mojang</div>
+</div>
+
+<dialog id="editBox">
+  <h2>Ustawienia profilu</h2>
+  <label>Wersja <select id="version"></select></label>
+  <label>Fabric (mody) <input type="checkbox" id="fabric"></label>
+  <label>RAM <span><input type="range" id="ram" min="2" max="16"> <span id="ramValue"></span> GB</span></label>
+  <div class="row"><button id="rename">Zmień nazwę</button><button id="remove">Usuń profil</button><form method="dialog"><button>Gotowe</button></form></div>
+</dialog>
+<dialog id="nameBox">
+  <h2 id="nameTitle"></h2>
+  <form method="dialog" class="row"><input id="name" maxlength="30"><button value="ok">OK</button><button value="no">Anuluj</button></form>
+</dialog>
+<dialog id="modBox">
+  <div class="row"><h2 class="grow">Mody</h2><form method="dialog"><button>Zamknij</button></form></div>
+  <div class="row"><input id="query" placeholder="Szukaj moda…"><button id="find">Szukaj</button></div>
+  <div id="results"></div>
+  <button id="more" hidden>Pokaż więcej</button>
+</dialog>
+<dialog id="newBox">
+  <h2>Dodaj profil</h2>
+  <form method="dialog">
+    <label>Nazwa <input id="newName" maxlength="30" required></label>
+    <label>Wersja <select id="newVersion"></select></label>
+    <div class="row"><button value="ok">Stwórz</button><button value="no" formnovalidate>Anuluj</button></div>
+  </form>
+</dialog>
+<dialog id="lookBox">
+  <h2>Wygląd</h2>
+  <label>Nick do skina <input id="nick" maxlength="16" placeholder="automatycznie"></label>
+  <label>Kolor przewodni <input type="color" id="color"></label>
+  <label>Padający śnieg <input type="checkbox" id="snow"></label>
+  <div class="row"><button id="pick">Wybierz tło</button><button id="clear">Domyślne tło</button></div>
+  <form method="dialog"><button>Gotowe</button></form>
+</dialog>
+<script src="renderer.js"></script>
+</body>
+</html>
