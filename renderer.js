@@ -211,3 +211,55 @@ guard(async () => {
   current = Object.keys(profiles)[0];
   show();
 })();
+
+// Serwery
+const SERVERS = ['hypixel.net', 'anarchia.gg', 'minestar.gg', 'mcpvp.club', 'minemen.club', 'craftcube.pl', 'craftmc.pl'];
+const joinServer = guard(async (address) => {
+  if (!address) return;
+  await api('addServer', current, address);
+  await save();
+  await api('play', current, profiles[current]);
+  alert(`Dodano ${address}. W grze wejdź w Tryb wieloosobowy.`);
+});
+$('serverList').replaceChildren(...SERVERS.map((address) => {
+  const row = el('div', 'row mod');
+  const button = el('button', 'go', 'Dołącz');
+  button.onclick = () => joinServer(address);
+  row.append(el('b', 'grow', address), button);
+  return row;
+}));
+$('servers').onclick = () => $('serverBox').showModal();
+$('join').onclick = () => joinServer($('address').value.trim().toLowerCase());
+
+// FPS
+const fpsText = () => { $('fpsValue').textContent = $('fps').value === '260' ? 'Bez limitu' : `${$('fps').value} FPS`; };
+$('fps').oninput = fpsText;
+$('fpsOpen').onclick = () => { $('fps').value = profiles[current].fps || 260; fpsText(); $('fpsBox').showModal(); };
+$('fpsSave').onclick = guard(async () => {
+  profiles[current].fps = Number($('fps').value);
+  await save();
+  alert('Zapisano. Limit zadziała po uruchomieniu gry przez Elec-Client.');
+});
+$('boost').onclick = guard(async () => {
+  const id = current, game = profiles[id].version, failed = [];
+  $('boost').textContent = 'Pobieram…';
+  for (const mod of ['AANobbMI', 'gvQqBUqZ', 'uXXizFIs']) {  // Sodium, Lithium, FerriteCore
+    try { await api('install', mod, game, id); }
+    catch (error) { if (!error.message.includes('już zainstalowany')) failed.push(mod); }
+  }
+  $('boost').textContent = 'Dodaj mody przyspieszające';
+  await enableFabric();
+  await refreshMods();
+  alert(failed.length ? 'Części modów nie udało się dodać do tej wersji.' : 'Mody przyspieszające są w profilu.');
+});
+
+// Konto: logowanie odbywa się w oficjalnym Minecraft Launcherze
+const showAccount = guard(async () => {
+  const name = await api('player');
+  $('account').textContent = name ? `✔ ${name} · Minecraft Java` : '+ Dodaj konto';
+  $('accountInfo').textContent = name ? `Zalogowano: ${name}` : 'Nie wykryto konta z Minecraft Java.';
+});
+$('account').onclick = () => $('accountBox').showModal();
+$('msLogin').onclick = guard(() => api('openLauncher'));
+window.addEventListener('focus', () => { showAccount(); showSkin(); });
+showAccount();
