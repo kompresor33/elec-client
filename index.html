@@ -57,9 +57,19 @@ body { background: radial-gradient(900px 420px at 50% -60px, #2b1d5e, #0c0b11 70
 #modBox { width: min(800px, 94vw); height: 85vh; }
 #more { width: 100%; }
 button:disabled { opacity: .55; cursor: default; }
+body { padding-left: 100px; }
+aside { position: fixed; left: 12px; top: 50%; transform: translateY(-50%); display: grid; gap: 10px; }
+aside button { width: 82px; height: 76px; padding: 6px; font-size: 22px; }
+aside small { display: block; font-size: 11px; }
+#account { position: fixed; top: 28px; right: 24px; z-index: 3; background: #17151fee; border-color: var(--accent); }
 </style>
 </head>
 <body>
+<aside>
+  <button id="servers">🌐<small>Serwery</small></button>
+  <button id="fpsOpen">⚡<small>FPS Boost</small></button>
+</aside>
+<button id="account">+ Dodaj konto</button>
 <div class="wrap">
   <div id="hero">
     <video id="bg" src="background.mp4" autoplay loop muted playsinline></video>
@@ -82,6 +92,25 @@ button:disabled { opacity: .55; cursor: default; }
   <label>Fabric (mody) <input type="checkbox" id="fabric"></label>
   <label>RAM <span><input type="range" id="ram" min="2" max="16"> <span id="ramValue"></span> GB</span></label>
   <div class="row"><button id="rename">Zmień nazwę</button><button id="remove">Usuń profil</button><form method="dialog"><button>Gotowe</button></form></div>
+</dialog>
+<dialog id="serverBox">
+  <div class="row"><h2 class="grow">Serwery</h2><form method="dialog"><button>Zamknij</button></form></div>
+  <div id="serverList"></div>
+  <div class="row"><input id="address" class="grow" placeholder="Adres własnego serwera"><button id="join">Dołącz</button></div>
+</dialog>
+<dialog id="fpsBox">
+  <h2>FPS Boost</h2>
+  <label>Limit FPS <b id="fpsValue"></b></label>
+  <input type="range" id="fps" min="30" max="260" style="width:100%">
+  <p>To górny limit. Ile FPS faktycznie będzie, zależy od komputera.</p>
+  <div class="row"><button id="boost">Dodaj mody przyspieszające</button><button id="fpsSave" class="go">Zapisz</button><form method="dialog"><button>Zamknij</button></form></div>
+</dialog>
+<dialog id="accountBox">
+  <h2>Konto</h2>
+  <p id="accountInfo"></p>
+  <button id="msLogin" class="go" style="width:100%">Dodaj konto Microsoft</button>
+  <p>Logowanie odbywa się w oficjalnym Minecraft Launcherze, więc Elec-Client nie widzi Twojego hasła.</p>
+  <form method="dialog"><button>Zamknij</button></form>
 </dialog>
 <dialog id="nameBox">
   <h2 id="nameTitle"></h2>
