@@ -223,9 +223,17 @@ const joinServer = guard(async (address) => {
 });
 $('serverList').replaceChildren(...SERVERS.map((address) => {
   const row = el('div', 'row mod');
+  const icon = el('img', '');
+  icon.src = `https://api.mcstatus.io/v2/icon/${address}`;
+  const info = el('div', 'grow');
+  const status = el('small', '', 'Sprawdzam…');
+  info.append(el('b', '', address), status);
+  fetch(`https://api.mcstatus.io/v2/status/java/${address}`).then((res) => res.json())
+    .then((data) => { status.textContent = data.online ? `🟢 ${data.players.online.toLocaleString('pl-PL')} graczy` : '🔴 offline'; })
+    .catch(() => { status.textContent = 'Brak danych'; });
   const button = el('button', 'go', 'Dołącz');
   button.onclick = () => joinServer(address);
-  row.append(el('b', 'grow', address), button);
+  row.append(icon, info, button);
   return row;
 }));
 $('servers').onclick = () => $('serverBox').showModal();
@@ -234,6 +242,9 @@ $('join').onclick = () => joinServer($('address').value.trim().toLowerCase());
 // FPS
 const fpsText = () => { $('fpsValue').textContent = $('fps').value === '260' ? 'Bez limitu' : `${$('fps').value} FPS`; };
 $('fps').oninput = fpsText;
+document.querySelectorAll('[data-fps]').forEach((chip) => {
+  chip.onclick = () => { $('fps').value = chip.dataset.fps; fpsText(); };
+});
 $('fpsOpen').onclick = () => { $('fps').value = profiles[current].fps || 260; fpsText(); $('fpsBox').showModal(); };
 $('fpsSave').onclick = guard(async () => {
   profiles[current].fps = Number($('fps').value);
@@ -257,6 +268,7 @@ $('boost').onclick = guard(async () => {
 const showAccount = guard(async () => {
   const name = await api('player');
   $('account').textContent = name ? `✔ ${name} · Minecraft Java` : '+ Dodaj konto';
+  $('head').src = name ? `https://mc-heads.net/avatar/${name}/96` : 'elec-profilowe.png';
   $('accountInfo').textContent = name ? `Zalogowano: ${name}` : 'Nie wykryto konta z Minecraft Java.';
 });
 $('account').onclick = () => $('accountBox').showModal();
