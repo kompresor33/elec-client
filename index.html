@@ -62,6 +62,25 @@ aside { position: fixed; left: 12px; top: 50%; transform: translateY(-50%); disp
 aside button { width: 82px; height: 76px; padding: 6px; font-size: 22px; }
 aside small { display: block; font-size: 11px; }
 #account { position: fixed; top: 28px; right: 24px; z-index: 3; background: #17151fee; border-color: var(--accent); }
+.nice { padding: 0; width: min(560px, 92vw); overflow: hidden auto; border: 1px solid #ffffff22; box-shadow: 0 30px 80px #000c; }
+.nice[open] { animation: pop .22s ease-out; }
+.top { display: flex; justify-content: space-between; align-items: center; padding: 16px 20px; background: linear-gradient(120deg, #5b34b8, #241a47); }
+.top h2 { margin: 0; }
+.x { border: 0; background: #0004; border-radius: 50%; width: 36px; height: 36px; padding: 0; }
+.body { padding: 18px 20px 22px; }
+.center { display: grid; justify-items: center; gap: 12px; text-align: center; }
+.body small { color: #9d98ad; }
+.wide { width: 100%; padding: 14px; font-size: 16px; background: var(--accent); }
+.wide.alt { background: #262235; }
+#head { width: 96px; height: 96px; border-radius: 22px; image-rendering: pixelated; box-shadow: 0 8px 26px #8b5cf688; }
+.ms { display: inline-block; width: 16px; height: 16px; margin-right: 10px; vertical-align: -2px; background: conic-gradient(#7fba00 25%, #ffb900 0 50%, #00a4ef 0 75%, #f25022 0); }
+#fpsValue { font-size: 54px; line-height: 1; color: #c4a8ff; }
+#fps { width: 100%; accent-color: var(--accent); }
+.chips { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; }
+.chips button { border-radius: 999px; }
+#serverList .mod img { width: 48px; height: 48px; border-radius: 12px; image-rendering: pixelated; }
+#serverList .mod:hover { border-color: var(--accent); }
+@keyframes pop { from { opacity: 0; transform: translateY(14px) scale(.96); } }
 </style>
 </head>
 <body>
@@ -93,24 +112,32 @@ aside small { display: block; font-size: 11px; }
   <label>RAM <span><input type="range" id="ram" min="2" max="16"> <span id="ramValue"></span> GB</span></label>
   <div class="row"><button id="rename">Zmień nazwę</button><button id="remove">Usuń profil</button><form method="dialog"><button>Gotowe</button></form></div>
 </dialog>
-<dialog id="serverBox">
-  <div class="row"><h2 class="grow">Serwery</h2><form method="dialog"><button>Zamknij</button></form></div>
-  <div id="serverList"></div>
-  <div class="row"><input id="address" class="grow" placeholder="Adres własnego serwera"><button id="join">Dołącz</button></div>
+<dialog id="serverBox" class="nice">
+  <div class="top"><h2>🌐 Serwery</h2><form method="dialog"><button class="x" aria-label="Zamknij">✕</button></form></div>
+  <div class="body">
+    <div id="serverList"></div>
+    <div class="row"><input id="address" class="grow" placeholder="Adres własnego serwera"><button id="join" class="go">Dołącz</button></div>
+  </div>
 </dialog>
-<dialog id="fpsBox">
-  <h2>FPS Boost</h2>
-  <label>Limit FPS <b id="fpsValue"></b></label>
-  <input type="range" id="fps" min="30" max="260" style="width:100%">
-  <p>To górny limit. Ile FPS faktycznie będzie, zależy od komputera.</p>
-  <div class="row"><button id="boost">Dodaj mody przyspieszające</button><button id="fpsSave" class="go">Zapisz</button><form method="dialog"><button>Zamknij</button></form></div>
+<dialog id="fpsBox" class="nice">
+  <div class="top"><h2>⚡ FPS Boost</h2><form method="dialog"><button class="x" aria-label="Zamknij">✕</button></form></div>
+  <div class="body center">
+    <b id="fpsValue"></b>
+    <input type="range" id="fps" min="30" max="260">
+    <div class="chips"><button data-fps="60">60</button><button data-fps="144">144</button><button data-fps="240">240</button><button data-fps="260">Bez limitu</button></div>
+    <button id="fpsSave" class="wide">Zapisz</button>
+    <button id="boost" class="wide alt">Dodaj mody przyspieszające</button>
+    <small>To limit klatek. Faktyczne FPS zależy od komputera.</small>
+  </div>
 </dialog>
-<dialog id="accountBox">
-  <h2>Konto</h2>
-  <p id="accountInfo"></p>
-  <button id="msLogin" class="go" style="width:100%">Dodaj konto Microsoft</button>
-  <p>Logowanie odbywa się w oficjalnym Minecraft Launcherze, więc Elec-Client nie widzi Twojego hasła.</p>
-  <form method="dialog"><button>Zamknij</button></form>
+<dialog id="accountBox" class="nice">
+  <div class="top"><h2>👤 Konto</h2><form method="dialog"><button class="x" aria-label="Zamknij">✕</button></form></div>
+  <div class="body center">
+    <img id="head" alt="" src="elec-profilowe.png">
+    <p id="accountInfo"></p>
+    <button id="msLogin" class="wide"><span class="ms"></span>Dodaj konto Microsoft</button>
+    <small>Logujesz się w oficjalnym Minecraft Launcherze. Elec-Client nie widzi hasła.</small>
+  </div>
 </dialog>
 <dialog id="nameBox">
   <h2 id="nameTitle"></h2>
