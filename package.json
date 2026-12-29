@@ -1,0 +1,39 @@
+{
+  "name": "elec-client",
+  "version": "1.0.0",
+  "description": "Elec-Client by kompresor33",
+  "author": "kompresor33",
+  "main": "main.js",
+  "devDependencies": {
+    "electron": "33.4.11",
+    "electron-builder": "25.1.8"
+  },
+  "build": {
+    "appId": "pl.kompresor33.elecclient",
+    "productName": "Elec-Client",
+    "files": [
+      "main.js",
+      "preload.js",
+      "index.html",
+      "renderer.js",
+      "background.mp4",
+      "elec-profilowe.png"
+    ],
+    "win": {
+      "icon": "icon.ico",
+      "target": "nsis"
+    },
+    "nsis": {
+      "artifactName": "Elec-Client-Setup.exe"
+    },
+    "publish": {
+      "provider": "github",
+      "owner": "kompresor33",
+      "repo": "elec-client",
+      "releaseType": "release"
+    }
+  },
+  "dependencies": {
+    "electron-updater": "6.3.9"
+  }
+}
