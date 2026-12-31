@@ -54,8 +54,8 @@ ipcMain.handle('background', async () => {
   return `data:image/${type};base64,${fs.readFileSync(file).toString('base64')}`;
 });
 ipcMain.handle('modsFolder', (_, id) => shell.openPath(modsDir(id)));
-ipcMain.handle('search', async (_, phrase, game, offset) => {
-  const facets = JSON.stringify([['project_type:mod'], ['categories:fabric'], [`versions:${game}`]]);
+ipcMain.handle('search', async (_, phrase, game, offset, loader) => {
+  const facets = JSON.stringify([['project_type:mod'], [`categories:${loader}`], [`versions:${game}`]]);
   const params = new URLSearchParams({ query: phrase, facets, limit: '20', offset: String(offset),
     index: phrase ? 'relevance' : 'downloads' });
   return getJson(`${API}/search?${params}`);
@@ -85,10 +85,10 @@ ipcMain.handle('addFiles', (_, id, files) => {
 });
 ipcMain.handle('removeMod', (_, id, file) => shell.trashItem(path.join(modsDir(id), path.basename(file))));
 
-async function download(project, game, folder, done) {
+async function download(project, game, folder, done, loader) {
   if (done.has(project)) return;
   done.add(project);
-  const params = new URLSearchParams({ loaders: '["fabric"]', game_versions: JSON.stringify([game]) });
+  const params = new URLSearchParams({ loaders: JSON.stringify([loader]), game_versions: JSON.stringify([game]) });
   const [version] = await getJson(`${API}/project/${project}/version?${params}`);
   if (!version) throw new Error(`Brak moda lub dodatku dla wersji ${game}.`);
   const file = version.files.find((f) => f.primary) || version.files[0];
@@ -102,15 +102,68 @@ async function download(project, game, folder, done) {
   }
   for (const need of version.dependencies) {
     if (need.dependency_type === 'required' && need.project_id) {
-      await download(need.project_id, game, folder, done);
+      await download(need.project_id, game, folder, done, loader);
     }
   }
 }
-ipcMain.handle('install', async (_, project, game, id) => {
+ipcMain.handle('install', async (_, project, game, id, loader) => {
   const have = (await installed(id)).map((x) => x.project).filter(Boolean);
   if (have.includes(project)) throw new Error('Ten mod jest już zainstalowany.');
-  await download(project, game, modsDir(id), new Set(have));
+  await download(project, game, modsDir(id), new Set(have), loader);
 });
+
+// Java dostarczana z Minecraft Launcherem, a jak jej nie ma, to z systemu
+function findJava() {
+  const roots = [path.join(MC, 'runtime'),
+    path.join(process.env.LOCALAPPDATA || '', 'Packages', 'Microsoft.4297127D64EC6_8wekyb3d8bbwe', 'LocalCache', 'Local', 'runtime'),
+    path.join(process.env['ProgramFiles(x86)'] || '', 'Minecraft Launcher', 'runtime')];
+  const found = [];
+  for (const root of roots) {
+    if (!fs.existsSync(root)) continue;
+    for (const name of fs.readdirSync(root, { recursive: true })) {
+      if (path.basename(name).toLowerCase() === 'java.exe') found.push(path.join(root, name));
+    }
+  }
+  // Najnowsze środowiska Mojang: epsilon (25), delta (21), gamma (17)
+  const rank = (file) => ['epsilon', 'delta', 'gamma'].findIndex((n) => file.includes(n)) >>> 0;
+  return found.sort((a, b) => rank(a) - rank(b))[0] || 'java';
+}
+
+async function installLoader(loader, game) {
+  let id, url;
+  if (loader === 'forge') {
+    const { promos } = await getJson('https://files.minecraftforge.net/net/minecraftforge/forge/promotions_slim.json');
+    const build = promos[`${game}-recommended`] || promos[`${game}-latest`];
+    if (!build) throw new Error(`Forge nie obsługuje wersji ${game}.`);
+    id = `${game}-forge-${build}`;
+    url = `https://maven.minecraftforge.net/net/minecraftforge/forge/${game}-${build}/forge-${game}-${build}-installer.jar`;
+  } else {
+    const [a, b, c = '0'] = game.split('.');
+    const prefix = a === '1' ? `${b}.${c}.` : `${a}.${b}.${c}.`;
+    const { versions } = await getJson('https://maven.neoforged.net/api/maven/versions/releases/net/neoforged/neoforge');
+    const all = versions.filter((v) => v.startsWith(prefix));
+    const build = all.filter((v) => !v.includes('-')).pop() || all.pop();
+    if (!build) throw new Error(`NeoForge nie obsługuje wersji ${game}.`);
+    id = `neoforge-${build}`;
+    url = `https://maven.neoforged.net/releases/net/neoforged/neoforge/${build}/neoforge-${build}-installer.jar`;
+  }
+  const json = path.join(MC, 'versions', id, `${id}.json`);
+  if (fs.existsSync(json)) return id;
+
+  const res = await fetch(url);
+  if (!res.ok) throw new Error(`Nie udało się pobrać instalatora (${res.status}).`);
+  const jar = path.join(app.getPath('temp'), `${id}-installer.jar`);
+  fs.writeFileSync(jar, Buffer.from(await res.arrayBuffer()));
+  const profilesFile = path.join(MC, 'launcher_profiles.json');
+  if (!fs.existsSync(profilesFile)) write(profilesFile, { profiles: {} });
+  await new Promise((done, fail) => {
+    const child = spawn(findJava(), ['-jar', jar, '--installClient', MC], { cwd: app.getPath('temp'), stdio: 'ignore' });
+    child.on('error', () => fail(new Error('Nie znaleziono Javy. Zainstaluj Javę 21 lub nowszą.')));
+    child.on('close', (code) => code === 0 ? done() : fail(new Error('Instalator zakończył się błędem.')));
+  });
+  if (!fs.existsSync(json)) throw new Error('Ta wersja nie jest jeszcze obsługiwana przez client.');
+  return id;
+}
 
 ipcMain.handle('play', async (_, id, profile) => {
   const files = ['launcher_profiles.json', 'launcher_profiles_microsoft_store.json']
@@ -118,7 +171,9 @@ ipcMain.handle('play', async (_, id, profile) => {
   if (!files.length) throw new Error('Uruchom raz Minecraft Launcher, zaloguj się i zamknij go.');
 
   let versionId = profile.version;
-  if (profile.fabric) {
+  const loader = profile.loader || (profile.fabric ? 'fabric' : 'vanilla');
+  if (loader === 'forge' || loader === 'neoforge') versionId = await installLoader(loader, profile.version);
+  if (loader === 'fabric') {
     const base = `https://meta.fabricmc.net/v2/versions/loader/${profile.version}`;
     const loaders = await getJson(base);
     if (!loaders.length) throw new Error('Fabric nie obsługuje tej wersji.');
