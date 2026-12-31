@@ -95,7 +95,7 @@ aside small { display: block; font-size: 11px; }
     <video id="bg" src="background.mp4" autoplay loop muted playsinline></video>
     <div class="tag">ELEC-CLIENT<small id="nameTag">by kompresor33</small></div>
     <img id="skin" alt="Skin gracza" hidden>
-    <button id="settings">✎ Wygląd</button>
+    <button id="settings">⚙ Ustawienia</button>
   </div>
   <select id="profile" aria-label="Profil"></select>
   <div class="head"><span>Twoje profile</span><button id="add">+ Nowy profil</button></div>
@@ -163,10 +163,17 @@ aside small { display: block; font-size: 11px; }
   </form>
 </dialog>
 <dialog id="lookBox">
-  <h2>Wygląd</h2>
+  <h2>Ustawienia</h2>
+  <label>Język / Language <select id="lang"><option value="pl">Polski</option><option value="en">English</option></select></label>
+  <label>Gotowe kolory <span id="presets"></span></label>
   <label>Nick do skina <input id="nick" maxlength="16" placeholder="automatycznie"></label>
   <label>Kolor przewodni <input type="color" id="color"></label>
   <label>Padający śnieg <input type="checkbox" id="snow"></label>
+  <label>Ilość śniegu <select id="flakes"><option value="30">Mało</option><option value="60">Normalnie</option><option value="150">Dużo</option></select></label>
+  <label>Domyślny RAM nowych profili <select id="defRam"><option value="2">2 GB</option><option value="4">4 GB</option><option value="6">6 GB</option><option value="8">8 GB</option></select></label>
+  <label>Status na Discordzie <input type="checkbox" id="discord"></label>
+  <label>Minimalizuj po kliknięciu Graj <input type="checkbox" id="minimize"></label>
+  <button id="reset">Przywróć domyślne</button>
   <div class="row"><button id="pick">Wybierz tło</button><button id="clear">Domyślne tło</button></div>
   <form method="dialog"><button>Gotowe</button></form>
 </dialog>
