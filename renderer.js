@@ -75,8 +75,14 @@ function applyLook() {
   $('bg').hidden = Boolean(look.image);  // własny obraz zastępuje film
   $('color').value = look.color || '#8b6cf0';
   $('snow').checked = look.snow !== false;
+  $('lang').value = look.lang || 'pl';
+  $('flakes').value = look.flakes || 60;
+  $('defRam').value = look.ram || 4;
+  $('discord').checked = look.discord !== false;
+  $('minimize').checked = Boolean(look.minimize);
+  if (look.lang === 'en') startEnglish();
   document.querySelectorAll('.flake').forEach((f) => f.remove());
-  for (let i = 0; look.snow !== false && i < 60; i++) {
+  for (let i = 0; look.snow !== false && i < (look.flakes || 60); i++) {
     const flake = document.createElement('div');
     flake.className = 'flake';
     flake.style.left = `${Math.random() * 100}vw`;
@@ -162,7 +168,7 @@ $('newBox').onclose = guard(async () => {
   const name = $('newName').value.trim();
   if ($('newBox').returnValue !== 'ok' || !name) return;
   current = Date.now().toString(36);
-  profiles[current] = { name, version: $('newVersion').value, fabric: true, ram: 4 };
+  profiles[current] = { name, version: $('newVersion').value, fabric: true, ram: look.ram || 4 };
   show();
   await save();
 });
@@ -303,3 +309,50 @@ $('account').onclick = () => $('accountBox').showModal();
 $('msLogin').onclick = guard(() => api('openLauncher'));
 window.addEventListener('focus', () => { showAccount(); showSkin(); });
 showAccount();
+
+// Ustawienia
+$('lang').onchange = guard(async () => { await changeLook({ lang: $('lang').value }); location.reload(); });
+$('flakes').onchange = () => changeLook({ flakes: Number($('flakes').value) });
+$('defRam').onchange = () => changeLook({ ram: Number($('defRam').value) });
+$('discord').onchange = () => changeLook({ discord: $('discord').checked });
+$('minimize').onchange = () => changeLook({ minimize: $('minimize').checked });
+$('presets').append(...['#8b6cf0', '#3b82f6', '#10b981', '#ef4444', '#f59e0b', '#ec4899'].map((color) => {
+  const dot = el('button', '');
+  dot.style.cssText = `background:${color};width:24px;height:24px;padding:0;margin:2px;border-radius:50%`;
+  dot.setAttribute('aria-label', color);
+  dot.onclick = (e) => { e.preventDefault(); changeLook({ color }); };
+  return dot;
+}));
+$('reset').onclick = guard(async () => {
+  if (!confirm('Przywrócić domyślne ustawienia?')) return;
+  look = { nick: look.nick };
+  await api('saveLook', look);
+  location.reload();
+});
+
+// Angielski: podmienia polskie teksty, także te dodawane później
+const EN = Object.fromEntries(`Ustawienia=Settings|Serwery=Servers|Sponsorowane=Sponsored|Sponsorowane serwery=Sponsored servers|Na razie nie ma sponsorowanych serwerów.=No sponsored servers yet.|Twoje profile=Your profiles|Nowy profil=New profile|Zarządzaj profilem=Manage profile|Mody=Mods|Otwórz folder=Open folder|Przeciągnij tutaj pliki .jar=Drop .jar files here|Usuń=Remove|Graj=Play|Dołącz=Join|Zapisz=Save|Gotowe=Done|Anuluj=Cancel|Zamknij=Close|Szukaj=Search|Szukaj moda…=Search for a mod…|Pokaż więcej=Show more|Dodaj=Add|Zainstalowano=Installed|Pobieram…=Downloading…|Ustawienia profilu=Profile settings|Wersja=Version|Silnik=Loader|Zmień nazwę=Rename|Usuń profil=Delete profile|Dodaj profil=Add profile|Nazwa=Name|Stwórz=Create|Gotowe kolory=Color presets|Nick do skina=Skin nickname|automatycznie=automatic|Kolor przewodni=Accent color|Padający śnieg=Falling snow|Ilość śniegu=Snow amount|Mało=Low|Normalnie=Normal|Dużo=High|Domyślny RAM nowych profili=Default RAM for new profiles|Status na Discordzie=Discord status|Minimalizuj po kliknięciu Graj=Minimize after clicking Play|Przywróć domyślne=Restore defaults|Przywrócić domyślne ustawienia?=Restore default settings?|Wybierz tło=Choose background|Domyślne tło=Default background|Konto=Account|Dodaj konto=Add account|Dodaj konto Microsoft=Add Microsoft account|Dodaj mody przyspieszające=Add performance mods|Bez limitu=Unlimited|Adres własnego serwera=Your server address|Kopiuj IP=Copy IP`.split('|').map((pair) => pair.split('=')));
+const toEnglish = (text) => {
+  const core = text.replace(/^[^\p{L}]+/u, '').trim();
+  if (EN[core]) return text.replace(core, EN[core]);
+  return text.replace('Mody w profilu', 'Mods in profile').replace('Zalogowano:', 'Signed in:');
+};
+let english = false;
+function startEnglish() {
+  if (english) return;
+  english = true;
+  const walk = (node) => {
+    if (node.nodeType === 3) {
+      const next = toEnglish(node.data);
+      if (next !== node.data) node.data = next;
+    } else if (!['SCRIPT', 'STYLE'].includes(node.nodeName)) {
+      if (node.placeholder) node.placeholder = toEnglish(node.placeholder);
+      node.childNodes.forEach(walk);
+    }
+  };
+  walk(document.body);
+  new MutationObserver((list) => list.forEach((m) => { walk(m.target); }))
+    .observe(document.body, { childList: true, characterData: true, subtree: true });
+  const ask = window.confirm.bind(window);
+  window.confirm = (text) => ask(toEnglish(text));
+}
