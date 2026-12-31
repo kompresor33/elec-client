@@ -41,7 +41,7 @@ ipcMain.handle('player', () => {
   return null;
 });
 ipcMain.handle('save', (_, profiles) => write(STORE, profiles));
-ipcMain.handle('saveLook', (_, look) => write(LOOK, look));
+ipcMain.handle('saveLook', (_, look) => { write(LOOK, look); updateStatus(); });
 ipcMain.handle('versions', async () => {
   const data = await getJson('https://piston-meta.mojang.com/mc/game/version_manifest_v2.json');
   return data.versions.filter((v) => v.type === 'release').map((v) => v.id);
@@ -200,6 +200,7 @@ ipcMain.handle('play', async (_, id, profile) => {
   const exe = path.join(process.env['ProgramFiles(x86)'] || '', 'Minecraft Launcher', 'MinecraftLauncher.exe');
   if (fs.existsSync(exe)) spawn(exe, [], { detached: true });
   else spawn('explorer.exe', ['shell:AppsFolder\\Microsoft.4297127D64EC6_8wekyb3d8bbwe!Minecraft']);
+  if (read(LOOK, {}).minimize) BrowserWindow.getAllWindows()[0]?.minimize();
 });
 
 app.whenReady().then(() => {
@@ -217,6 +218,7 @@ app.on('window-all-closed', () => app.quit());
 // Discord Rich Presence (bez dodatkowych bibliotek)
 const DISCORD_ID = '1588036849635565710';
 const started = Math.floor(Date.now() / 1000);
+let updateStatus = () => {};
 
 function discordStatus(n = 0) {
   const retry = () => setTimeout(discordStatus, 15000);
@@ -231,13 +233,14 @@ function discordStatus(n = 0) {
     socket.write(Buffer.concat([head, body]));
   };
   socket.on('connect', () => { connected = true; send(0, { v: 1, client_id: DISCORD_ID }); });
+  const activity = () => read(LOOK, {}).discord === false ? undefined
+    : { details: read(LOOK, {}).lang === 'en' ? 'Playing on Elec-Client' : 'Gra na Elec-Client', timestamps: { start: started } };
   socket.on('data', (chunk) => {
-    if (chunk.includes('"evt":"READY"')) {
-      send(1, { cmd: 'SET_ACTIVITY', nonce: crypto.randomUUID(), args: { pid: process.pid,
-        activity: { details: 'Gra na Elec-Client', timestamps: { start: started } } } });
-    }
+    if (!chunk.includes('"evt":"READY"')) return;
+    updateStatus = () => send(1, { cmd: 'SET_ACTIVITY', nonce: crypto.randomUUID(), args: { pid: process.pid, activity: activity() } });
+    updateStatus();
   });
   socket.on('error', () => {});
-  socket.on('close', () => connected ? retry() : discordStatus(n + 1));
+  socket.on('close', () => (updateStatus = () => {}, connected) ? retry() : discordStatus(n + 1));
 }
 app.whenReady().then(() => discordStatus());
