@@ -239,6 +239,30 @@ $('serverList').replaceChildren(...SERVERS.map((address) => {
 $('servers').onclick = () => $('serverBox').showModal();
 $('join').onclick = () => joinServer($('address').value.trim().toLowerCase());
 
+// Sponsorowane serwery: podmień przykłady na prawdziwe
+const SPONSORS = [
+  { name: 'Przykładowy serwer 1', address: 'play.example.com', text: 'Tu wpisz krótki opis serwera.' },
+  { name: 'Przykładowy serwer 2', address: 'mc.example.net', text: 'Tu wpisz krótki opis serwera.' },
+];
+$('sponsorList').replaceChildren(...SPONSORS.map(({ name, address, text }) => {
+  const row = el('div', 'row mod');
+  const icon = el('img', '');
+  icon.src = `https://api.mcstatus.io/v2/icon/${address}`;
+  const info = el('div', 'grow');
+  info.append(el('b', '', name), el('small', '', text), el('small', '', address));
+  const copy = el('button', '', 'Kopiuj IP');
+  copy.onclick = guard(async () => {
+    await navigator.clipboard.writeText(address);
+    copy.textContent = 'Skopiowano';
+    setTimeout(() => { copy.textContent = 'Kopiuj IP'; }, 1500);
+  });
+  const play = el('button', 'go', 'Graj');
+  play.onclick = () => joinServer(address);
+  row.append(icon, info, copy, play);
+  return row;
+}));
+$('sponsorOpen').onclick = () => $('sponsorBox').showModal();
+
 // FPS
 const fpsText = () => { $('fpsValue').textContent = $('fps').value === '260' ? 'Bez limitu' : `${$('fps').value} FPS`; };
 $('fps').oninput = fpsText;
