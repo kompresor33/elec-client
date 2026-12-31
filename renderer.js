@@ -7,13 +7,17 @@ const guard = (action) => async (...args) => {
 };
 const option = (value, text = value) => new Option(text, value);
 
+const LOADERS = { vanilla: 'Vanilla', fabric: 'Fabric', forge: 'Forge', neoforge: 'NeoForge' };
+const loaderOf = (p) => p.loader || (p.fabric ? 'fabric' : 'vanilla');
+const modLoader = (p) => loaderOf(p) === 'vanilla' ? 'fabric' : loaderOf(p);
+
 function drawList() {
   $('list').replaceChildren(...Object.entries(profiles).map(([id, p]) => {
     const card = document.createElement('div');
     card.className = id === current ? 'card on' : 'card';
     card.innerHTML = '<img class="icon" src="elec-profilowe.png" alt=""><div class="info"><span></span><small></small></div>';
     card.querySelector('span').textContent = p.name;
-    card.querySelector('small').textContent = `${p.fabric ? 'Fabric' : 'Vanilla'} ${p.version || ''} · ${p.ram} GB RAM`;
+    card.querySelector('small').textContent = `${LOADERS[loaderOf(p)]} ${p.version || ''} · ${p.ram} GB RAM`;
     const go = document.createElement('button');
     go.className = 'go';
     go.textContent = '▶ Graj';
@@ -35,13 +39,13 @@ function show() {
   $('profile').replaceChildren(...Object.entries(profiles).map(([id, x]) => option(id, x.name)));
   $('profile').value = current;
   if (p.version) $('version').value = p.version;
-  $('fabric').checked = p.fabric;
+  $('loader').value = loaderOf(p);
   $('ram').value = p.ram;
   $('ramValue').textContent = p.ram;
 }
 
 function save() {
-  Object.assign(profiles[current], { version: $('version').value, fabric: $('fabric').checked, ram: Number($('ram').value) });
+  Object.assign(profiles[current], { version: $('version').value, loader: $('loader').value, ram: Number($('ram').value) });
   $('ramValue').textContent = $('ram').value;
   drawList();
   return api('save', profiles);
@@ -106,8 +110,8 @@ async function refreshMods() {
 }
 
 async function enableFabric() {
-  profiles[current].fabric = true;
-  $('fabric').checked = true;
+  profiles[current].loader = modLoader(profiles[current]);
+  $('loader').value = profiles[current].loader;
   await save();
 }
 
@@ -125,7 +129,7 @@ function modRow(hit, game, id) {
     button.disabled = true;
     button.textContent = 'Pobieram…';
     try {
-      await api('install', hit.project_id, game, id);
+      await api('install', hit.project_id, game, id, modLoader(profiles[id]));
       button.textContent = '✓ Zainstalowano';
       await enableFabric();
       await refreshMods();
@@ -139,7 +143,7 @@ const find = guard(async (more) => {
   if (more !== true) { offset = 0; $('results').replaceChildren(); }
   const game = $('version').value, id = current;
   await refreshMods();
-  const data = await api('search', $('query').value, game, offset);
+  const data = await api('search', $('query').value, game, offset, modLoader(profiles[id]));
   $('results').append(...data.hits.map((hit) => modRow(hit, game, id)));
   offset += data.hits.length;
   $('more').hidden = offset >= data.total_hits;
@@ -147,7 +151,7 @@ const find = guard(async (more) => {
 });
 
 $('profile').onchange = () => { current = $('profile').value; show(); };
-for (const id of ['version', 'fabric', 'ram']) $(id).onchange = guard(save);
+for (const id of ['version', 'loader', 'ram']) $(id).onchange = guard(save);
 $('add').onclick = () => {
   $('newName').value = '';
   $('newVersion').value = $('version').options[0].value;
@@ -279,7 +283,7 @@ $('boost').onclick = guard(async () => {
   const id = current, game = profiles[id].version, failed = [];
   $('boost').textContent = 'Pobieram…';
   for (const mod of ['AANobbMI', 'gvQqBUqZ', 'uXXizFIs']) {  // Sodium, Lithium, FerriteCore
-    try { await api('install', mod, game, id); }
+    try { await api('install', mod, game, id, modLoader(profiles[id])); }
     catch (error) { if (!error.message.includes('już zainstalowany')) failed.push(mod); }
   }
   $('boost').textContent = 'Dodaj mody przyspieszające';
