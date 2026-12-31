@@ -239,10 +239,9 @@ $('serverList').replaceChildren(...SERVERS.map((address) => {
 $('servers').onclick = () => $('serverBox').showModal();
 $('join').onclick = () => joinServer($('address').value.trim().toLowerCase());
 
-// Sponsorowane serwery: podmień przykłady na prawdziwe
+// Sponsorowane serwery: dopisuj je do listy poniżej
 const SPONSORS = [
-  { name: 'Przykładowy serwer 1', address: 'play.example.com', text: 'Tu wpisz krótki opis serwera.' },
-  { name: 'Przykładowy serwer 2', address: 'mc.example.net', text: 'Tu wpisz krótki opis serwera.' },
+  // { name: 'Nazwa serwera', address: 'adres.serwera.pl', text: 'Krótki opis' },
 ];
 $('sponsorList').replaceChildren(...SPONSORS.map(({ name, address, text }) => {
   const row = el('div', 'row mod');
@@ -261,6 +260,7 @@ $('sponsorList').replaceChildren(...SPONSORS.map(({ name, address, text }) => {
   row.append(icon, info, copy, play);
   return row;
 }));
+if (!SPONSORS.length) $('sponsorList').textContent = 'Na razie nie ma sponsorowanych serwerów.';
 $('sponsorOpen').onclick = () => $('sponsorBox').showModal();
 
 // FPS
