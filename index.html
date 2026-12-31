@@ -78,8 +78,8 @@ aside small { display: block; font-size: 11px; }
 #fps { width: 100%; accent-color: var(--accent); }
 .chips { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; }
 .chips button { border-radius: 999px; }
-#serverList .mod img { width: 48px; height: 48px; border-radius: 12px; image-rendering: pixelated; }
-#serverList .mod:hover { border-color: var(--accent); }
+#serverList .mod img, #sponsorList .mod img { width: 48px; height: 48px; border-radius: 12px; image-rendering: pixelated; }
+#serverList .mod:hover, #sponsorList .mod:hover { border-color: var(--accent); }
 @keyframes pop { from { opacity: 0; transform: translateY(14px) scale(.96); } }
 </style>
 </head>
@@ -87,6 +87,7 @@ aside small { display: block; font-size: 11px; }
 <aside>
   <button id="servers">🌐<small>Serwery</small></button>
   <button id="fpsOpen">⚡<small>FPS Boost</small></button>
+  <button id="sponsorOpen">⭐<small>Sponsorowane</small></button>
 </aside>
 <button id="account">+ Dodaj konto</button>
 <div class="wrap">
@@ -118,6 +119,10 @@ aside small { display: block; font-size: 11px; }
     <div id="serverList"></div>
     <div class="row"><input id="address" class="grow" placeholder="Adres własnego serwera"><button id="join" class="go">Dołącz</button></div>
   </div>
+</dialog>
+<dialog id="sponsorBox" class="nice">
+  <div class="top"><h2>⭐ Sponsorowane serwery</h2><form method="dialog"><button class="x" aria-label="Zamknij">✕</button></form></div>
+  <div class="body"><div id="sponsorList"></div></div>
 </dialog>
 <dialog id="fpsBox" class="nice">
   <div class="top"><h2>⚡ FPS Boost</h2><form method="dialog"><button class="x" aria-label="Zamknij">✕</button></form></div>
