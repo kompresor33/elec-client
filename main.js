@@ -213,3 +213,31 @@ app.whenReady().then(() => {
   if (app.isPackaged) autoUpdater.checkForUpdatesAndNotify().catch(() => {});
 });
 app.on('window-all-closed', () => app.quit());
+
+// Discord Rich Presence (bez dodatkowych bibliotek)
+const DISCORD_ID = '1588036849635565710';
+const started = Math.floor(Date.now() / 1000);
+
+function discordStatus(n = 0) {
+  const retry = () => setTimeout(discordStatus, 15000);
+  if (n > 9) return retry(); // Discord nie jest włączony
+  const socket = require('net').createConnection(`\\\\?\\pipe\\discord-ipc-${n}`);
+  let connected = false;
+  const send = (op, data) => {
+    const body = Buffer.from(JSON.stringify(data));
+    const head = Buffer.alloc(8);
+    head.writeInt32LE(op, 0);
+    head.writeInt32LE(body.length, 4);
+    socket.write(Buffer.concat([head, body]));
+  };
+  socket.on('connect', () => { connected = true; send(0, { v: 1, client_id: DISCORD_ID }); });
+  socket.on('data', (chunk) => {
+    if (chunk.includes('"evt":"READY"')) {
+      send(1, { cmd: 'SET_ACTIVITY', nonce: crypto.randomUUID(), args: { pid: process.pid,
+        activity: { details: 'Gra na Elec-Client', timestamps: { start: started } } } });
+    }
+  });
+  socket.on('error', () => {});
+  socket.on('close', () => connected ? retry() : discordStatus(n + 1));
+}
+app.whenReady().then(() => discordStatus());
